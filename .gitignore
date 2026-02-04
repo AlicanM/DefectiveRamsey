@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+Thumbs.db
+venv/
+env/
+.venv/
+
+local/
+*_subextremals.g6
+*_subextremals.txt
+checkpoint.pkl
+search.log
