@@ -13,3 +13,4 @@ local/
 *_subextremals.txt
 checkpoint.pkl
 search.log
+*.csv

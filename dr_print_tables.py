@@ -10,12 +10,16 @@ Reporting tool for generating result tables.
 DESCRIPTION:
     Reads the `defective_ramsey_results.db` SQLite database and formats the 
     data into readable pivot tables using the pandas library.
+    It outputs tables to the terminal and can optionally export all generated 
+    tables into a single combined CSV file
 
 USAGE:
     1. Configure the `DISPLAY_FORMAT` constant (e.g., "R_COUNT_TIME").
-    2. Modify the `main()` function to select the specific table function 
+    2. Toggle `EXPORT_CSV = True` to automatically save the tables to a file.
+    3. Set the desired output file name in `CSV_FILENAME`.
+    4. Modify the `main()` function to select the specific table function 
        (e.g., `print_table_i_vs_j`).
-    3. Run directly:
+    5. Run directly:
        $ python dr_print_tables.py
 """
 
@@ -41,7 +45,10 @@ DB_NAME = "defective_ramsey_results.db"
 # "R_COUNT_TIME" -> R (Count) [Time in sec]           Example: "5 (12) [125.4s]"
 # ------------------------------------------------------------------------------
 
-DISPLAY_FORMAT = "R_COUNT_TIME"  # <--- CHANGE THIS to see different formats
+DISPLAY_FORMAT = "R_COUNT"  # <--- CHANGE THIS to see different formats
+
+EXPORT_CSV = True # <--- Set to True to export tables as CSV file
+CSV_FILENAME = "dr_result_tables.csv"  # <--- Filename for CSV export (if EXPORT_CSV is True)
 
 # ==============================================================================
 # HELPER FUNCTIONS
@@ -109,7 +116,6 @@ def print_table_i_vs_j(graph_class, k, i_range=None, j_range=None):
 
     try:
         print(f"\nTABLE: {graph_class} | k={k}")
-        print(f"(Rows: i_set, Columns: j_set)")
         print("-" * 60)
         
         # 1. Base Query Construction
@@ -144,7 +150,20 @@ def print_table_i_vs_j(graph_class, k, i_range=None, j_range=None):
         # 5. Pivot
         try:
             pivot_table = subset.pivot(index='i_set', columns='j_set', values='formatted')
+
+            pivot_table.index = pd.MultiIndex.from_tuples([("i", val) for val in pivot_table.index])
+            pivot_table.columns = pd.MultiIndex.from_tuples([("j", val) for val in pivot_table.columns])
+            pivot_table.index.names = [None, None]
+            pivot_table.columns.names = [None, None]
+
             print(pivot_table.fillna("-").to_string())
+
+            if EXPORT_CSV:
+                with open(CSV_FILENAME, 'a') as f:
+                    f.write(f"{k}-defective Ramsey numbers in {graph_class} graphs\n")
+                    pivot_table.to_csv(f)
+                    f.write("\n")
+
         except Exception as e:
             print(f"  Error creating table: {e}")
             
@@ -224,9 +243,20 @@ def print_table_alpha_vs_k(i_rule_func, j_rule_func, description, alpha_range=No
         
         try:
             pivot_table = subset.pivot(index='alpha', columns='k_defects', values='formatted')
-            pivot_table.index.name = "Alpha"
-            pivot_table.columns.name = "k"
+
+            pivot_table.index = pd.MultiIndex.from_tuples([("α", val) for val in pivot_table.index])
+            pivot_table.columns = pd.MultiIndex.from_tuples([("k", val) for val in pivot_table.columns])
+            pivot_table.index.names = [None, None]
+            pivot_table.columns.names = [None, None]
+
             print(pivot_table.fillna("-").to_string())
+
+            if EXPORT_CSV:
+                with open(CSV_FILENAME, 'a') as f:
+                    f.write(f"{description}\n")
+                    pivot_table.to_csv(f)
+                    f.write("\n")
+
         except Exception as e:
             print(f"  Error creating table: {e}")
 
@@ -256,7 +286,6 @@ def print_table_ka_free_k_vs_j(graph_class, k_range=None, j_range=None):
 
     try:
         print(f"\nTABLE: {graph_class} (i=0) | k vs j")
-        print(f"(Rows: k_defects, Columns: j_set)")
         print("-" * 60)
 
         # 1. Base Query: Specific class and fixed i=0
@@ -292,12 +321,20 @@ def print_table_ka_free_k_vs_j(graph_class, k_range=None, j_range=None):
         # 6. Pivot Table (Index=k, Columns=j)
         try:
             pivot_table = subset.pivot(index='k_defects', columns='j_set', values='formatted')
-            
-            # Ensure rows and columns are sorted numerically
             pivot_table = pivot_table.sort_index(axis=0).sort_index(axis=1)
             
-            # Print with nice grid format
+            pivot_table.index = pd.MultiIndex.from_tuples([("k", val) for val in pivot_table.index])
+            pivot_table.columns = pd.MultiIndex.from_tuples([("j", val) for val in pivot_table.columns])
+            pivot_table.index.names = [None, None]
+            pivot_table.columns.names = [None, None]
+
             print(pivot_table.fillna("-").to_string())
+
+            if EXPORT_CSV:
+                with open(CSV_FILENAME, 'a') as f:
+                    f.write(f"k-defective Ramsey numbers in {graph_class} graphs for i >= (a-1)(k+1)+1\n")
+                    pivot_table.to_csv(f)
+                    f.write("\n")
             
         except Exception as e:
             print(f"  Error creating pivot table: {e}")
@@ -313,9 +350,17 @@ def print_table_ka_free_k_vs_j(graph_class, k_range=None, j_range=None):
 # ==============================================================================
 
 def main():
+    # --- INITIALIZE EXPORT FILE ---
+    if EXPORT_CSV:
+        # Opening in 'w' mode creates a new file or completely overwrites an existing one.
+        with open(CSV_FILENAME, 'w') as f:
+            f.write("Defective Ramsey Number Results\n\n")
+        print(f"[INFO] Initialized clean export file: {CSV_FILENAME}")
+    # ------------------------------
+
     try:
-        for k in [1, 2, 3, 4]:
-            for graph_class in ["interval", "unit_interval"]:
+        for graph_class in ["interval", "unit_interval"]:
+            for k in [1, 2, 3, 4]:
                 print_table_i_vs_j(graph_class=graph_class, k=k)
 
         for graph_class in ["K3-free", "K4-free", "K5-free", "K6-free", "K7-free", "K8-free"]:
@@ -327,12 +372,12 @@ def main():
         print_table_alpha_vs_k(
             i_rule_func=lambda k: 0,       # i = 0 (implies i >= (a-1)(k+1)+1)
             j_rule_func=lambda k: k + 2,   # j = k + 2
-            description="Rule: j=k+2, for i >= (a-1)(k+1)+1"
+            description="Rule: j=k+2 for i >= (a-1)(k+1)+1"
         )
         print_table_alpha_vs_k(
             i_rule_func=lambda k: 0,       # i = 0 (implies i >= (a-1)(k+1)+1)
             j_rule_func=lambda k: k + 3,   # j = k + 3
-            description="Rule: j=k+3, for i >= (a-1)(k+1)+1"
+            description="Rule: j=k+3 for i >= (a-1)(k+1)+1"
         )
 
         #print_table_ka_free_k_vs_j(graph_class="K3-free", k_range=range(2, 10))
