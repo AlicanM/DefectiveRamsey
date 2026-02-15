@@ -47,7 +47,7 @@ DB_NAME = "defective_ramsey_results.db"
 
 DISPLAY_FORMAT = "R_COUNT"  # <--- CHANGE THIS to see different formats
 
-EXPORT_CSV = True # <--- Set to True to export tables as CSV file
+EXPORT_CSV = False # <--- Set to True to export tables as CSV file
 CSV_FILENAME = "dr_result_tables.csv"  # <--- Filename for CSV export (if EXPORT_CSV is True)
 
 # ==============================================================================
@@ -345,6 +345,100 @@ def print_table_ka_free_k_vs_j(graph_class, k_range=None, j_range=None):
         # Ensure connection is always closed
         conn.close()
 
+def print_table_dynamic_i_k_vs_j(graph_class, i_rule_func, description, k_range=None, j_range=None):
+    """
+    Prints a matrix for a specific graph class where i is determined dynamically
+    by a formula based on k and j.
+    
+    Structure:
+    - Rows: k (defects)
+    - Columns: j (target size)
+    
+    Arguments:
+    graph_class -- The specific class string (e.g., "interval")
+    i_rule_func -- A function taking (k, j) and returning the target i value
+    description -- Description of the rule for printing/exporting
+    k_range     -- Optional list/range of k values to filter (Rows)
+    j_range     -- Optional list/range of j values to filter (Columns)
+    """
+    conn = get_connection()
+    if not conn:
+        return
+
+    try:
+        print(f"\nTABLE: {graph_class} | {description}")
+        print(f"(Rows: k, Columns: j)")
+        print("-" * 60)
+
+        # 1. Base Query: Specific class
+        query = "SELECT * FROM results WHERE graph_class = ?"
+        params = [graph_class]
+
+        # 2. Dynamic SQL Filtering for k (Rows)
+        if k_range is not None:
+            placeholders = ','.join(['?'] * len(k_range))
+            query += f" AND k_defects IN ({placeholders})"
+            params.extend(k_range)
+        
+        # 3. Dynamic SQL Filtering for j (Columns)
+        if j_range is not None:
+            placeholders = ','.join(['?'] * len(j_range))
+            query += f" AND j_set IN ({placeholders})"
+            params.extend(j_range)
+
+        # 4. Fetch Data
+        try:
+            subset = pd.read_sql_query(query, conn, params=params)
+        except Exception as e:
+            print(f"  [!] Database error: {e}")
+            return
+
+        if subset.empty:
+            print("  [!] No data found for these criteria.")
+            return
+
+        # 5. Dynamic Filtering for i based on the formula
+        def matches_rule(row):
+            k = row['k_defects']
+            j = row['j_set']
+            target_i = i_rule_func(k, j)
+            return row['i_set'] == target_i
+
+        subset = subset[subset.apply(matches_rule, axis=1)].copy()
+
+        if subset.empty:
+            print("  [!] No data found matching the i formula criteria.")
+            return
+
+        # 6. Format Cells
+        subset['formatted'] = subset.apply(format_cell, axis=1)
+        
+        # 7. Pivot Table (Index=k, Columns=j)
+        try:
+            pivot_table = subset.pivot(index='k_defects', columns='j_set', values='formatted')
+            pivot_table = pivot_table.sort_index(axis=0).sort_index(axis=1)
+            
+            pivot_table.index = pd.MultiIndex.from_tuples([("k", val) for val in pivot_table.index])
+            pivot_table.columns = pd.MultiIndex.from_tuples([("j", val) for val in pivot_table.columns])
+            pivot_table.index.names = [None, None]
+            pivot_table.columns.names = [None, None]
+
+            print(pivot_table.fillna("-").to_string())
+
+            if EXPORT_CSV:
+                with open(CSV_FILENAME, 'a') as f:
+                    f.write(f"{graph_class} | {description}\n")
+                    pivot_table.to_csv(f)
+                    f.write("\n")
+            
+        except Exception as e:
+            print(f"  Error creating pivot table: {e}")
+            
+        print("-" * 60)
+
+    finally:
+        # Ensure connection is always closed
+        conn.close()
 # ==============================================================================
 # MAIN
 # ==============================================================================
@@ -380,6 +474,11 @@ def main():
             description="Rule: j=k+3 for i >= (a-1)(k+1)+1"
         )
 
+        print_table_dynamic_i_k_vs_j(
+            graph_class="unit_interval",
+            i_rule_func=lambda k, j: j,
+            description="i = j"
+        )
         #print_table_ka_free_k_vs_j(graph_class="K3-free", k_range=range(2, 10))
     except Exception as e:
         print(f"An error occurred: {e}")
