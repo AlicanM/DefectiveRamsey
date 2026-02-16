@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 import dr_utils   
 import dr_engine 
 
-def plot_simple(graph, title):
+def plot_simple(graph, title, save_png=False, show_plot=True):
     """
     Draws the graph with a standard layout. 
     """
@@ -48,9 +48,17 @@ def plot_simple(graph, title):
         font_weight='bold',
         width=1.5
     )
-    plt.show()
+    
+    if save_png:
+        safe_title = title.replace(" ", "_").replace("^", "").replace("(", "").replace(")", "").replace(",", "_")
+        filename = f"{safe_title}.png"
+        plt.savefig(filename, bbox_inches='tight')
+        print(f"Graph saved as: {filename}")
+        
+    if show_plot:
+        plt.show()
 
-def plot_highlight_subset(graph, subset, title, hl_missing_edges=False):
+def plot_highlight_subset(graph, subset, title, hl_missing_edges=False, save_png=False, show_plot=True):
     """
     Draws the graph highlighting a specific subset.
     """
@@ -96,22 +104,30 @@ def plot_highlight_subset(graph, subset, title, hl_missing_edges=False):
             
 
     plt.title(title)
-    plt.show()
+    
+    if save_png:
+        safe_title = title.replace(" ", "_").replace("^", "_").replace("(", "_").replace(")", "_").replace(",", "_")
+        filename = f"{safe_title}.png"
+        plt.savefig(filename, bbox_inches='tight')
+        print(f"Graph saved as: {filename}")
+        
+    if show_plot:
+        plt.show()
 
 def main():
     
     k = 1
-    i = 4
-    j = 7
-    graph_class = "interval"
-    target_index = 1
+    i = 6
+    j = 4
+    graph_class = "unit_interval"
+    target_index = 2
     
     graph = dr_utils.get_extremal_graph_at_index(k, i, j, graph_class, target_index) 
     if not graph: return
 
-    base_title = f"R^{graph_class}_k{k}({i},{j})"
+    base_title = f"R_{graph_class}_k{k}_i{i}_j{j}_extremal_{target_index}"
     
-    plot_simple(graph, base_title)
+    plot_simple(graph, base_title, save_png=True)
         
     #all_subsets = dr_engine.find_all_defective_sets(graph, target_subset_size=7, k_max_defects=1, check_dense=False)
     #for idx, subset in enumerate(all_subsets):

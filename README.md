@@ -61,11 +61,16 @@ Because this project uses pynauty (a C-extension), it requires a Unix-like envir
 ### Prerequisites
 
 * Python 3.8+
+* For WSL/Linux Users: To view interactive graphs using `dr_plot_graph.py`:
+
+  ```bash
+  sudo apt update
+  sudo apt install python3-tk
 * The following Python packages:
 
-```bash
-pip install networkx matplotlib pandas pynauty
-```
+    ```bash
+    pip install networkx matplotlib pandas pynauty
+    ```
 
 ## Usage
 
