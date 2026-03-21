@@ -36,7 +36,7 @@ from datetime import datetime
 # CONFIGURATION
 # ==============================================================================
 
-MAX_WORKERS = 4             # Adjust based on your CPU core count
+MAX_WORKERS = 1             # Adjust based on your CPU core count
 PYTHON_EXE = sys.executable  # Current python interpreter path
 
 # ==============================================================================
@@ -212,94 +212,41 @@ def generate_tasks():
     #list_of_chains.extend(k3free_conjecture_chains())       
     
     # -----------------------------------------------------------------------------
-    def _single_tasks1():
-        chain = []
-        task = {
-            "class": "interval",
-            "k": 1,
-            "i": 7,
-            "j": 7,
-            "mem_limit": 2
-        }
-        chain.append(task)
-        return chain
-    #list_of_chains.append(_single_tasks1())
+    def incremental_k_chains1():
+        ### Graph Classes with increasing k and fixed (i, j)
+        # --- CONFIGURATION ---
+        target_classes = [f"unit_interval", "interval"]
+        k_range = range(1, 6)   
+        default_timeout = 12*60*60 
 
-    def _single_tasks2():
-        chain = []
-        task = {
-            "class": "unit_interval",
-            "k": 1,
-            "i": 7,
-            "j": 7,
-            "mem_limit": 3
-        }
-        chain.append(task)
-        return chain
-    list_of_chains.append(_single_tasks2())
-
-    def incremental_j_chains1():
-    ### Combinations of (Class, k, i) with increasing j
-    # --- CONFIGURATION ---
-        target_classes = [f"K{alpha}-free" for alpha in range(3, 9)]
-        default_timeout = 60*60              
-
-    # --- CHAIN GENERATION ---
+        # --- CHAIN GENERATION ---
         chains = []
-        for graph_class in target_classes:
-            for k in range(1, 11):
-                for i in [0]:
+        for k in k_range:
 
-                    # Start a new chain for specific (Class, k, i) combination
-                    current_chain = []
+            # Start a single chain for this Class
+            current_chain = []
 
-                    for j in range(2, 15):
- 
-                        task = {
-                            "class": graph_class,
-                            "k": k,
-                            "i": i,
-                            "j": j,
-                            "timeout": default_timeout,
-                            "mem_limit": 3  
-                        }
-                        current_chain.append(task)
-                
-                    if current_chain:
-                        chains.append(current_chain)
+            for graph_class in target_classes:
+
+                i = k + 3      
+                j = k + 3  
+
+                task = {
+                    "class": graph_class,
+                    "k": k,
+                    "i": i, 
+                    "j": j,
+                    "timeout": default_timeout,
+                    "mem_limit": 6,
+                    "reset": True
+                }
+                current_chain.append(task)
+
+            if current_chain:
+                chains.append(current_chain)
         return chains
-    #list_of_chains.extend(incremental_j_chains1())
-    def incremental_j_chains2():
-    ### Combinations of (Class, k, i) with increasing j
-    # --- CONFIGURATION ---
-        target_classes = [ "unit_interval", "interval"]              
-        default_timeout = 4*60*60   
-
-    # --- CHAIN GENERATION ---
-        chains = []
-        for graph_class in target_classes:
-            for k in [1,2,3,4]:
-                for i in range(k+2, k+12):
-                
-                    # Start a new chain for specific (Class, k, i) combination
-                    current_chain = []
-
-
-                    for j in range(k+2, k+12):
-                        task = {
-                            "class": graph_class,
-                            "k": k,
-                            "i": i,
-                            "j": j,
-                            "timeout": default_timeout,
-                            "mem_limit": 2
-                        }
-                        current_chain.append(task)
-                
-                    if current_chain:
-                        chains.append(current_chain)
-        return chains
-    list_of_chains.extend(incremental_j_chains2())
+    list_of_chains.extend(incremental_k_chains1())       
+    
     
     return list_of_chains
 

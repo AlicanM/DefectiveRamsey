@@ -159,10 +159,8 @@ def get_search_directory(k, i, j, graph_class):
     """
     experiment_name = f"R_{graph_class}_k{k}_i{i}_j{j}"
     
-    # Yeni Hiyerarşik Yapı: data / graph_class / k{k} / experiment_name
     path = os.path.join(DATA_DIR, graph_class, f"k{k}", experiment_name)
     
-    # os.makedirs, aradaki eksik klasörleri (örn: chordal klasörü yoksa) otomatik yaratır.
     os.makedirs(path, exist_ok=True)
     return path
 
